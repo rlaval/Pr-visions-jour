@@ -15,23 +15,25 @@
     }
 
     /* La carte occupe toute la page : plus de bandes vides en haut ni en bas */
-    html, body {
-      height: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow: hidden;
-    }
+    @media (min-width: 769px) {
+      html, body {
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden;
+      }
 
-    #map-aveyron {
-      position: fixed !important;
-      top: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      left: 0 !important;
-      width: auto !important;
-      height: auto !important;
-      margin: 0 !important;
-      border-radius: 0 !important;
+      #map-aveyron {
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+      }
     }
 
     #controls {
@@ -185,6 +187,27 @@
         padding: 6px 10px;
       }
     }
+
+    /* ---------- TÉLÉPHONE : tout l'un sous l'autre, on fait défiler la page ---------- */
+    @media (max-width: 768px) {
+      body { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 8px; padding: 10px 16px 20px; box-sizing: border-box; }
+
+      #day-indicator { order: 1; position: static; flex: 1; }
+      #temp-box { order: 2; position: static; }
+
+      #controls { order: 3; position: static; width: 100%; flex-direction: row; gap: 6px; }
+      #controls button { flex: 1; min-width: 0; justify-content: center; flex-direction: column; gap: 3px; padding: 7px 2px; }
+      #controls button:hover { transform: none; }
+
+      #map-aveyron { order: 4; position: relative; width: 100%; height: clamp(340px, 60vh, 460px); margin: 0; border-radius: 12px; }
+
+      #description-box { order: 5; position: static; transform: none; width: 100%; box-sizing: border-box; font-size: 13px; }
+      #description-content { max-height: none; }
+
+      .popup-icon-box { height: 75px !important; }
+      .popup-icon-box img { width: 160px !important; height: 160px !important; }
+      .commune-popup .leaflet-popup-content { width: 180px !important; }
+    }
   </style>
 </head>
 <body>
@@ -239,6 +262,8 @@
     const map = L.map('map-aveyron', {
       zoomControl: false,
       zoomSnap: 0.25,
+      // Téléphone : un doigt fait défiler la page, deux doigts zooment la carte
+      dragging: !isMobile,
       minZoom: 8,
       maxZoom: 18
     }).setView([44.45, 2.55], initialZoom);
@@ -311,7 +336,8 @@
 
     // ---------------- ICÔNE ----------------
     function iconFor(key) {
-      const size = key.startsWith("vent_") ? 100 : 340;
+      // Pictos plus petits sur téléphone pour éviter qu'ils se chevauchent
+      const size = key.startsWith("vent_") ? (isMobile ? 65 : 100) : (isMobile ? 220 : 340);
       return L.icon({
         iconUrl: CONDITIONS[key].icon,
         iconSize: [size, size],
@@ -406,9 +432,12 @@
       });
     }
 
+    // Sur téléphone, la carte se recentre quand on ferme une bulle
+    if (isMobile) map.on('popupclose', () => map.fitBounds(contour.getBounds(), { padding: [10, 10] }));
+
     // ---------------- CLIC SUR UNE COMMUNE ----------------
     // Les images des icônes se chevauchent : on retient la commune la PLUS PROCHE du clic
-    const CLICK_RADIUS = 60; // en pixels
+    const CLICK_RADIUS = isMobile ? 40 : 60; // en pixels
 
     function nearestCity(point) {
       let best = null, bestDistance = CLICK_RADIUS;
