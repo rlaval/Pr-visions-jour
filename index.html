@@ -13,13 +13,18 @@
       background: #f0f2f5;
     }
 
+    /* La carte occupe toute la page : plus de bandes vides en haut ni en bas */
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
     #map-aveyron {
-      width: 100%;
-      height: 600px;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-      margin: 20px auto;
-      position: relative;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
     }
 
     #controls {
@@ -246,6 +251,9 @@
       `&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${FONDS[FOND].format}`,
       { attribution: '© IGN', maxNativeZoom: FONDS[FOND].zoom, maxZoom: 18 }
     ).addTo(map);
+
+    // Recalcule la carte si le cadre change de taille (rotation du téléphone, intégration dans un site)
+    new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById('map-aveyron'));
 
     // ---------------- JOUR ----------------
     const dayIndicator = document.getElementById('day-indicator');
